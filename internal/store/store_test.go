@@ -15,7 +15,11 @@ func newTestStore(t *testing.T) *store.Store {
 	if err != nil {
 		t.Fatalf("db.Connect: %v", err)
 	}
-	t.Cleanup(func() { sqlDB.Close() })
+	t.Cleanup(func() {
+		if err := sqlDB.Close(); err != nil {
+			t.Errorf("close db: %v", err)
+		}
+	})
 	return store.New(sqlDB)
 }
 
@@ -371,7 +375,9 @@ func TestRevertBeginTxErrorOnClosedDB(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	sqlDB.Close()
+	if err := sqlDB.Close(); err != nil {
+		t.Fatalf("close db: %v", err)
+	}
 
 	// Revert's first operation is BeginTx (unlike Update, which calls uniqueSlug
 	// first), so this is the one real, unmocked path that reaches sqlDB.BeginTx's

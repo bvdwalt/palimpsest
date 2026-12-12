@@ -25,7 +25,11 @@ func run(ctx context.Context, cfg *config.Config) error {
 	if err != nil {
 		return err
 	}
-	defer sqlDB.Close()
+	defer func() {
+		if err := sqlDB.Close(); err != nil {
+			slog.Error("failed to close database", "err", err)
+		}
+	}()
 
 	st := store.New(sqlDB)
 

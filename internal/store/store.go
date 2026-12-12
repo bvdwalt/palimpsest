@@ -62,7 +62,7 @@ func (s *Store) ListTree(ctx context.Context) ([]PageSummary, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	pages := []PageSummary{}
 	for rows.Next() {
@@ -128,7 +128,7 @@ func (s *Store) Update(ctx context.Context, id string, title string, parentID *s
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 
 	var curTitle, curContentJSON, curContentText string
 	err = tx.QueryRowContext(ctx, `SELECT title, content_json, content_text FROM pages WHERE id = ?`, id).
@@ -238,7 +238,7 @@ func (s *Store) ListRevisions(ctx context.Context, pageID string) ([]Revision, e
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	revs := []Revision{}
 	for rows.Next() {
@@ -257,7 +257,7 @@ func (s *Store) Revert(ctx context.Context, pageID, revisionID string) (*Page, e
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 
 	var revTitle, revContentJSON, revContentText string
 	err = tx.QueryRowContext(ctx, `
@@ -315,7 +315,7 @@ func (s *Store) Search(ctx context.Context, query string) ([]SearchResult, error
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	results := []SearchResult{}
 	for rows.Next() {
