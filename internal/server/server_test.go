@@ -22,7 +22,11 @@ func newTestServer(t *testing.T) http.Handler {
 	if err != nil {
 		t.Fatalf("db.Connect: %v", err)
 	}
-	t.Cleanup(func() { sqlDB.Close() })
+	t.Cleanup(func() {
+		if err := sqlDB.Close(); err != nil {
+			t.Errorf("close db: %v", err)
+		}
+	})
 	return server.New(store.New(sqlDB), 10)
 }
 
@@ -556,7 +560,9 @@ func TestHandlersReturn500OnStoreFailure(t *testing.T) {
 	h := server.New(store.New(sqlDB), 10)
 	page := createPage(t, h, nil, "Doc")
 	apiKey := apiKeyFor(t, h) // fetched before the DB closes, so the middleware's own lookup doesn't 500 first
-	sqlDB.Close()
+	if err := sqlDB.Close(); err != nil {
+		t.Fatalf("close db: %v", err)
+	}
 
 	cases := []struct {
 		name   string

@@ -22,14 +22,20 @@ func TestConnectAppliesMigrationsOnce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("first Connect: %v", err)
 	}
-	first.Close()
+	if err := first.Close(); err != nil {
+		t.Fatalf("first Close: %v", err)
+	}
 
 	// Reconnecting to the same file should skip already-applied migrations without error.
 	second, err := db.Connect(path)
 	if err != nil {
 		t.Fatalf("second Connect: %v", err)
 	}
-	defer second.Close()
+	t.Cleanup(func() {
+		if err := second.Close(); err != nil {
+			t.Errorf("second Close: %v", err)
+		}
+	})
 
 	var count int
 	if err := second.QueryRow(`SELECT COUNT(*) FROM schema_migrations`).Scan(&count); err != nil {
