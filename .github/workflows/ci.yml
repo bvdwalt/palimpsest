@@ -6,51 +6,61 @@ on:
   pull_request:
     branches: ["main"]
 
+permissions:
+  contents: read
+
 jobs:
-  build:
+  web:
+    uses: jigsmiths/.github/.github/workflows/frontend.yml@main
+    with:
+      artifact: web-dist
+
+  go:
+    needs: web
+    uses: jigsmiths/.github/.github/workflows/go.yml@main
+    with:
+      web-artifact: web-dist
+
+  e2e:
+    needs: web
     runs-on: ubuntu-latest
+    concurrency:
+      group: e2e-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: true
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
 
-      - name: Set up Go
-        uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
+          go-version-file: go.mod
 
-      - name: Install just
-        uses: extractions/setup-just@v4
-
-      - name: Set up Node
-        if: hashFiles('web/package.json') != ''
-        uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - name: Build frontend
-        if: hashFiles('web/package.json') != ''
-        run: cd web && npm install && npm run build
+      - uses: actions/download-artifact@v8
+        with:
+          name: web-dist
+          path: web/dist
 
-      - name: Cache Playwright browsers
-        if: hashFiles('web/package.json') != ''
-        uses: actions/cache@v6
+      - name: Build
+        run: go build -o palimpsest ./cmd/palimpsest
+
+      - name: Install
+        working-directory: web
+        run: npm ci
+
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
 
-      - name: Install dependencies
-        run: go mod download
+      - name: Install Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
 
-      - name: Build
-        run: go build -v ./...
-
-      - name: Lint
-        uses: golangci/golangci-lint-action@v9
-
-      - name: Format
-        run: just fmt
-
-      - name: Test
-        run: just test
+      - name: End-to-end tests
+        working-directory: web
+        run: npm run test:e2e
