@@ -37,19 +37,7 @@ homebrew_casks:
     description: "Self-hosted markdown wiki for homelab notes"
     license: "MIT"
 
-# Docker — remove this section if not publishing a Docker image
 dockers_v2:
-  - id: dockerhub
-    images:
-      - "{{ .Env.DOCKERHUB_USERNAME }}/palimpsest"
-    tags:
-      - "{{ .Version }}"
-      - latest
-    dockerfile: Dockerfile.goreleaser
-    platforms:
-      - linux/amd64
-      - linux/arm64
-
   - id: ghcr
     images:
       - "ghcr.io/bvdwalt/palimpsest"
